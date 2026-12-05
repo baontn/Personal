@@ -441,7 +441,11 @@ function fresh(){
 }
 function normalize(o){var f=fresh();if(!o||typeof o!=="object")return f;
   for(var k in f){if(o[k]==null)o[k]=f[k];}
-  o.inbody.forEach(function(r){if(r.d==="2026-11-28"&&!r.seg){var b=BASE_SCAN();for(var q in b)if(r[q]==null)r[q]=b[q];}});return o;}
+  o.inbody.forEach(function(r){if(r.d==="2026-11-28"&&!r.seg){var b=BASE_SCAN();for(var q in b)if(r[q]==null)r[q]=b[q];}});
+  if(!o.inbody.some(function(r){return r.d==="2026-12-05";})){
+    o.inbody.push({d:"2026-12-05",kg:60.5,smm:27.8,pbf:18.2,fm:11.0,tbw:36.2,bmr:1439,vf:3,score:74,bmi:21.2,seg:{la:87.6,ra:87.5,tr:94.6,ll:97.9,rl:98.0},fseg:{la:107.4,ra:106.5,tr:131.3,ll:110.3,rl:111.0}});
+    if(!o.weights.some(function(w){return w.d==="2026-12-05";}))o.weights.push({d:"2026-12-05",kg:60.5});}
+  return o;}
 var S;
 try{S=normalize(JSON.parse(localStorage.getItem(LS)));}catch(e){S=fresh();}
 var view={tab:"today",date:todayISO(),pick:{},chartEx:null,open:{},cur:{},openEx:{},edit:null};
