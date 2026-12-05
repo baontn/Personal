@@ -439,12 +439,13 @@ function fresh(){
     inbody:[BASE_SCAN()],
     sessions:{},habits:{},starts:{},food:{},favs:[],tg:{k:2750,p:125,c:380,f:70},fadj:10};
 }
-function normalize(o){var f=fresh();if(!o||typeof o!=="object")return f;
+function normalize(o){var f=fresh();if(!o||typeof o!=="object")o=fresh();
   for(var k in f){if(o[k]==null)o[k]=f[k];}
   o.inbody.forEach(function(r){if(r.d==="2026-11-28"&&!r.seg){var b=BASE_SCAN();for(var q in b)if(r[q]==null)r[q]=b[q];}});
   if(!o.inbody.some(function(r){return r.d==="2026-12-05";})){
-    o.inbody.push({d:"2026-12-05",kg:60.5,smm:27.8,pbf:18.2,fm:11.0,tbw:36.2,bmr:1439,vf:3,score:74,bmi:21.2,seg:{la:87.6,ra:87.5,tr:94.6,ll:97.9,rl:98.0},fseg:{la:107.4,ra:106.5,tr:131.3,ll:110.3,rl:111.0}});
+    o.inbody.push({d:"2026-12-05",kg:60.5,smm:27.8,pbf:18.2,fm:11.0,tbw:36.2,bmr:1439,vf:3,score:74,bmi:21.2,seg:{la:87.6,ra:87.5,tr:94.6,ll:97.9,rl:98.0},fseg:{la:107.4,ra:106.5,tr:131.3,ll:110.3,rl:111.0},skg:{la:2.52,ra:2.52,tr:21.7,ll:7.83,rl:7.84},fkg:{la:0.6,ra:0.6,tr:5.2,ll:1.8,rl:1.8}});
     if(!o.weights.some(function(w){return w.d==="2026-12-05";}))o.weights.push({d:"2026-12-05",kg:60.5});}
+  o.inbody.forEach(function(r){if(r.d==="2026-12-05"&&!r.skg){r.skg={la:2.52,ra:2.52,tr:21.7,ll:7.83,rl:7.84};r.fkg={la:0.6,ra:0.6,tr:5.2,ll:1.8,rl:1.8};}});
   return o;}
 var S;
 try{S=normalize(JSON.parse(localStorage.getItem(LS)));}catch(e){S=fresh();}
@@ -1053,15 +1054,30 @@ function runPhoto(){
 /* ============ BODY SCANS ============ */
 var SEGN=[["la","Left arm"],["ra","Right arm"],["tr","Trunk"],["ll","Left leg"],["rl","Right leg"]];
 var SCANF=[["kg","Weight","kg",30,200],["smm","Muscle","kg",10,60],["pbf","Body fat","%",3,60],["fm","Fat mass","kg",1,60],["tbw","Body water","L",15,60],["bmr","BMR","kcal",800,3000],["vf","Visceral fat","lvl",1,30],["score","InBody score","",30,100],["bmi","BMI","",10,40]];
+function scanReading(last,first){
+  function av(o,a,b){return o&&o[a]!=null&&o[b]!=null?(o[a]+o[b])/2:null;}
+  var arm=av(last.seg,"la","ra"),leg=av(last.seg,"ll","rl"),tr=last.seg.tr,farm=av(last.fseg,"la","ra"),ftr=last.fseg&&last.fseg.tr,fleg=av(last.fseg,"ll","rl");
+  var L=[];
+  function lvl(v){return v>=100?"at or above normal":v>=95?"close to normal":v>=90?"a little under normal":"below the ideal but still inside InBody's Normal band (85–115%)";}
+  if(arm!=null)L.push('<b>Arms ('+trim(Math.round(arm*10)/10)+'%):</b> '+lvl(arm)+'. Your weakest area and the most visible one in a T-shirt. Keep arm and shoulder volume up, with curls, pushdowns and lateral raises 2–3 times a week.');
+  if(tr!=null)L.push('<b>Trunk ('+trim(tr)+'%):</b> '+lvl(tr)+'.'+(ftr!=null&&ftr>=120?' Trunk fat is the highest reading ('+trim(ftr)+'%), the usual place where fat is stored. That is fine in a bulk, but keep the gain slow so it does not climb.':' Chest, back and core work drive this.'));
+  if(leg!=null)L.push('<b>Legs ('+trim(Math.round(leg*10)/10)+'%):</b> '+lvl(leg)+'.'+(first&&first.seg&&av(first.seg,"ll","rl")!=null&&leg<av(first.seg,"ll","rl")-1?' Down from the first scan, but total muscle rose and segment readings move with fluid and time of day, so treat it as noise until the next scan.':' Squat, leg press and curls will keep this moving.'));
+  var d=first&&first!==last?Math.round((last.smm-first.smm)*10)/10:null,dw=first&&first!==last?Math.round((last.kg-first.kg)*10)/10:null,df=first&&first!==last?Math.round((last.pbf-first.pbf)*10)/10:null;
+  var sum=(d!=null)?'Since '+esc(fmtS(first.d))+': weight '+(dw>=0?'+':'')+trim(dw)+' kg, muscle '+(d>=0?'+':'')+trim(d)+' kg, body fat '+(df>=0?'+':'')+trim(df)+' points. '+(dw>0&&d/dw>=0.3?'Roughly a third or more of the gain is muscle, which is on track.':dw>0?'Most of the early gain is not muscle yet. Normal in week one, but keep an eye on it.':'Weight has not risen, so eat a little more.'):'';
+  return '<h4 style="margin-top:14px">What it means</h4><ul class="sm" style="margin:6px 0 0;padding-left:1.1rem;display:grid;gap:6px"><li>'+L.join('</li><li>')+'</li></ul>'+(sum?'<p class="sm" style="margin-top:8px">'+sum+'</p>':'')+
+   (last.vf!=null?'<p class="muted sm" style="margin-top:6px">Visceral fat level '+trim(last.vf)+' (low is below 10) and score '+trim(last.score)+' of 100.</p>':'');
+}
 function scanCard(ib){
   var last=null,i;for(i=ib.length-1;i>=0;i--){if(ib[i].seg){last=ib[i];break;}}
   var first=null;for(i=0;i<ib.length;i++){if(ib[i].seg){first=ib[i];break;}}
   var h='<div class="card"><h4>Body scans</h4><p class="muted sm" style="margin:4px 0 10px">Take a photo of your InBody printout and the numbers load for you to check, or type them in.</p>'+
    '<div class="row">'+(SAMPLE?'<button class="btn" data-act="scan-open" data-m="photo">Scan InBody printout</button>':'')+'<button class="btn '+(SAMPLE?'ghost':'')+'" data-act="scan-open" data-m="manual">Add manually</button></div>';
   if(last){
-    h+='<h4 style="margin-top:14px">Lean mass by body part, '+esc(fmtS(last.d))+'</h4><p class="muted sm" style="margin:2px 0 8px">Compared to the normal for your size. The red line is 100%. Arms and trunk are the priority.</p>'+
-     SEGN.map(function(g){var v=last.seg[g[0]],dl=(first&&first!==last&&first.seg[g[0]]!=null&&v!=null)?v-first.seg[g[0]]:null;
-      return '<div class="seg"><span>'+g[1]+'</span><span class="track"><i style="--v:'+Math.min(+v||0,130)+'"></i></span><b>'+trim(v)+'%</b></div>'+(dl!=null?'<div class="muted sm" style="text-align:right;margin-top:-2px">'+(dl>=0?'+':'')+trim(Math.round(dl*10)/10)+' since '+esc(fmtS(first.d))+'</div>':'');}).join("");
+    h+='<h4 style="margin-top:14px">By body part, '+esc(fmtS(last.d))+'</h4><p class="muted sm" style="margin:2px 0 8px">Bar = lean mass compared to normal for your size. The red line is 100%.</p>'+
+     SEGN.map(function(g){var k=g[0],v=last.seg[k],dl=(first&&first!==last&&first.seg[k]!=null&&v!=null)?Math.round((v-first.seg[k])*10)/10:null;
+      var det=[];if(last.skg&&last.skg[k]!=null)det.push(trim(last.skg[k])+' kg lean');if(last.fseg&&last.fseg[k]!=null)det.push('fat '+trim(last.fseg[k])+'%');if(dl!=null)det.push((dl>=0?'+':'')+trim(dl)+' since '+fmtS(first.d));
+      return '<div class="seg"><span>'+g[1]+'</span><span class="track"><i style="--v:'+Math.min(+v||0,130)+'"></i></span><b>'+trim(v)+'%</b></div>'+(det.length?'<div class="muted sm" style="text-align:right;margin-top:-2px">'+esc(det.join(' · '))+'</div>':'');}).join("")+
+     scanReading(last,first);
   }
   h+='<div class="tw" style="margin-top:12px"><table><thead><tr><th>Date</th><th>Weight</th><th>Muscle</th><th>Fat %</th><th>Score</th><th></th></tr></thead><tbody>'+
    ib.map(function(r){var j=S.inbody.indexOf(r);return '<tr><td>'+esc(fmtS(r.d))+'</td><td>'+trim(r.kg)+'</td><td>'+trim(r.smm)+'</td><td>'+trim(r.pbf)+'</td><td>'+(r.score!=null?trim(r.score):'–')+'</td><td>'+(j>0?'<button class="btn ghost small" data-act="del-ib" data-i="'+j+'">Delete</button>':'')+'</td></tr>';}).join("")+'</tbody></table></div>'+
