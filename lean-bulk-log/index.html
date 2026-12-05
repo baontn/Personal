@@ -1096,14 +1096,14 @@ function scanSheet(mode){
   h+='<div class="form"><label>Date<input type="date" id="sc-d" value="'+todayISO()+'"></label></div><div class="form" style="margin-top:8px">'+
    SCANF.map(function(f){return '<label style="width:calc(50% - 4px)">'+f[1]+(f[2]?' ('+f[2]+')':'')+'<input id="sc-'+f[0]+'" inputmode="decimal"></label>';}).join("")+'</div>'+
    '<details style="margin-top:10px"><summary class="sm">Body part details (optional)</summary><p class="muted sm" style="margin:6px 0">Lean mass % and fat % of normal, per body part.</p><div class="form">'+
-   SEGN.map(function(g){return '<label style="width:calc(50% - 4px)">'+g[1]+' lean %<input id="scl-'+g[0]+'" inputmode="decimal"></label><label style="width:calc(50% - 4px)">'+g[1]+' fat %<input id="scf-'+g[0]+'" inputmode="decimal"></label>';}).join("")+'</div></details>'+
+   SEGN.map(function(g){return '<label style="width:calc(50% - 4px)">'+g[1]+' lean %<input id="scl-'+g[0]+'" inputmode="decimal"></label><label style="width:calc(50% - 4px)">'+g[1]+' fat %<input id="scf-'+g[0]+'" inputmode="decimal"></label>';}).join("")+SEGN.map(function(g){return '<label style="width:calc(50% - 4px)">'+g[1]+' lean kg<input id="scs-'+g[0]+'" inputmode="decimal"></label><label style="width:calc(50% - 4px)">'+g[1]+' fat kg<input id="scg-'+g[0]+'" inputmode="decimal"></label>';}).join("")+'</div></details>'+
    '<div class="row" style="margin-top:12px"><button class="btn" data-act="scan-save">Save scan</button></div>';
   openSheet(h);
 }
 function scanPrompt(){
   return "You read an InBody body composition result sheet from a photo. Copy numbers exactly as printed. Never guess: use null for anything you cannot read clearly.\n"+
    "Return ONLY JSON: {\"date\":\"YYYY-MM-DD or null\",\"kg\":weight in kg,\"smm\":skeletal muscle mass kg,\"pbf\":percent body fat,\"fm\":body fat mass kg,\"tbw\":total body water litres,\"bmi\":number,\"bmr\":basal metabolic rate kcal,\"vf\":visceral fat level,\"score\":InBody score,"+
-   "\"lean\":{\"la\":left arm lean mass percent,\"ra\":right arm,\"tr\":trunk,\"ll\":left leg,\"rl\":right leg},\"fat\":{\"la\":left arm fat percent,\"ra\":..,\"tr\":..,\"ll\":..,\"rl\":..},\"note\":\"one short sentence about anything unclear\"}.\n"+
+   "\"lean\":{\"la\":left arm lean mass percent,\"ra\":right arm,\"tr\":trunk,\"ll\":left leg,\"rl\":right leg},\"fat\":{\"la\":left arm fat percent,\"ra\":..,\"tr\":..,\"ll\":..,\"rl\":..},\"leanKg\":{\"la\":left arm lean mass in kg,\"ra\":..,\"tr\":..,\"ll\":..,\"rl\":..},\"fatKg\":{\"la\":left arm fat mass in kg,\"ra\":..,\"tr\":..,\"ll\":..,\"rl\":..},\"note\":\"one short sentence about anything unclear\"}.\n"+
    "The lean and fat segment percentages are the percent-of-normal values in the segmental analysis sections. If the image is not an InBody sheet return all null with a note.";
 }
 function setSc(id,v){var e=$("#"+id);if(e)e.value=(v==null||!isFinite(v))?"":String(v);}
@@ -1111,6 +1111,7 @@ function fillScan(r){
   r=r||{};var n=0;
   SCANF.forEach(function(f){var v=r[f[0]]==null?null:Number(r[f[0]]);if(v!=null&&isFinite(v)&&v>=f[3]&&v<=f[4]){setSc("sc-"+f[0],v);n++;}else setSc("sc-"+f[0],null);});
   SEGN.forEach(function(g){[["scl-","lean"],["scf-","fat"]].forEach(function(q){var v=r[q[1]]&&r[q[1]][g[0]]!=null?Number(r[q[1]][g[0]]):null;setSc(q[0]+g[0],(v!=null&&isFinite(v)&&v>=30&&v<=250)?v:null);});});
+  SEGN.forEach(function(g){[["scs-","leanKg"],["scg-","fatKg"]].forEach(function(q){var v=r[q[1]]&&r[q[1]][g[0]]!=null?Number(r[q[1]][g[0]]):null;setSc(q[0]+g[0],(v!=null&&isFinite(v)&&v>0&&v<=60)?v:null);});});
   if(typeof r.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&r.date<=todayISO()&&r.date>="2020-01-01")setSc("sc-d",r.date);
   var m=$("#scanMsg");if(m)m.textContent=(n>=3?"Loaded "+n+" values. Check them against your sheet, fix anything wrong, then save. ":"Could not read much from this photo. Try a clearer one or type the numbers. ")+(typeof r.note==="string"?r.note.slice(0,160):"");
 }
@@ -1136,9 +1137,10 @@ function saveScan(){
   if(bad){toast(bad);return;}
   var seg={},fseg={},ns=0,nf=0;
   SEGN.forEach(function(g){var a=num($("#scl-"+g[0]).value),b=num($("#scf-"+g[0]).value);if(a!=null&&a>=30&&a<=250){seg[g[0]]=a;ns++;}if(b!=null&&b>=30&&b<=250){fseg[g[0]]=b;nf++;}});
-  if(ns===5)r.seg=seg;if(nf===5)r.fseg=fseg;
+  var skg={},fkg={},n3=0,n4=0;SEGN.forEach(function(g){var a=num($("#scs-"+g[0]).value),b=num($("#scg-"+g[0]).value);if(a!=null&&a>0&&a<=60){skg[g[0]]=a;n3++;}if(b!=null&&b>0&&b<=60){fkg[g[0]]=b;n4++;}});
+  if(ns===5)r.seg=seg;if(nf===5)r.fseg=fseg;if(n3===5)r.skg=skg;if(n4===5)r.fkg=fkg;
   var ix=-1;S.inbody.forEach(function(x,i){if(x.d===dt)ix=i;});
-  if(ix>=0){var old=S.inbody[ix];if(!r.seg&&old.seg)r.seg=old.seg;if(!r.fseg&&old.fseg)r.fseg=old.fseg;S.inbody[ix]=r;}else S.inbody.push(r);
+  if(ix>=0){var old=S.inbody[ix];if(!r.seg&&old.seg)r.seg=old.seg;if(!r.fseg&&old.fseg)r.fseg=old.fseg;if(!r.skg&&old.skg)r.skg=old.skg;if(!r.fkg&&old.fkg)r.fkg=old.fkg;S.inbody[ix]=r;}else S.inbody.push(r);
   var w=S.weights.filter(function(p){return p.d===dt;})[0];if(w)w.kg=r.kg;else S.weights.push({d:dt,kg:r.kg});
   closeSheet();touch();render(true);toast("Scan saved");
 }
