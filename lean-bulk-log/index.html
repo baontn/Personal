@@ -857,7 +857,7 @@ function progressView(){
 
 /* ============ FOOD (canteen estimator) ============ */
 var MEALS=[["bf","Breakfast"],["lunch","Lunch"],["pre","Pre-workout"],["dinner","Dinner"],["eve","Evening"]];
-var CATS=["Rice & noodles","Mains","Vegetables & soup","Drinks & snacks"];
+var CATS=["Rice & noodles","Mains","Vegetables & soup","Drinks & snacks","Fast food"];
 /* Typical values per portion. "can" = cooked in a canteen kitchen, so the oil factor applies. */
 var FOODS=[
  {id:"rice",n:"Cooked rice (cơm trắng)",u:"1 bowl ≈ 200 g",cat:0,k:260,p:5,c:57,f:0.5,can:0},
@@ -897,7 +897,20 @@ var FOODS=[
  {id:"whey",n:"Whey protein",u:"1 scoop",cat:3,k:120,p:24,c:3,f:2,can:0},
  {id:"milktea",n:"Milk tea (trà sữa)",u:"1 cup 500 ml",cat:3,k:300,p:3,c:50,f:9,can:0},
  {id:"coffeemilk",n:"Condensed-milk coffee (cà phê sữa)",u:"1 glass",cat:3,k:160,p:3,c:25,f:5,can:0},
- {id:"soda",n:"Soft drink",u:"1 can 330 ml",cat:3,k:140,p:0,c:35,f:0,can:0}
+ {id:"soda",n:"Soft drink",u:"1 can 330 ml",cat:3,k:140,p:0,c:35,f:0,can:0},
+ {id:"bigmac",n:"Big Mac or similar double burger",u:"1 burger",cat:4,k:590,p:25,c:46,f:34,can:0},
+ {id:"cheeseb",n:"Cheeseburger",u:"1 burger",cat:4,k:300,p:15,c:33,f:12,can:0},
+ {id:"qpounder",n:"Quarter-pounder with cheese",u:"1 burger",cat:4,k:520,p:30,c:42,f:26,can:0},
+ {id:"chickburger",n:"Crispy chicken burger",u:"1 burger",cat:4,k:450,p:24,c:45,f:20,can:0},
+ {id:"kfc",n:"Fried chicken (KFC style)",u:"1 piece",cat:4,k:290,p:20,c:10,f:19,can:0},
+ {id:"nuggets",n:"Chicken nuggets",u:"6 pieces",cat:4,k:280,p:14,c:17,f:17,can:0},
+ {id:"fries",n:"French fries",u:"1 medium",cat:4,k:320,p:4,c:43,f:15,can:0},
+ {id:"pizza",n:"Pizza, cheese or pepperoni",u:"1 slice",cat:4,k:270,p:12,c:33,f:10,can:0},
+ {id:"subway",n:"Chicken sandwich (Subway 15 cm)",u:"1 sandwich",cat:4,k:330,p:25,c:47,f:5,can:0},
+ {id:"hotdog",n:"Hot dog with bun",u:"1 hot dog",cat:4,k:290,p:11,c:24,f:17,can:0},
+ {id:"donut",n:"Glazed donut",u:"1 donut",cat:4,k:250,p:3,c:31,f:14,can:0},
+ {id:"cupnoodle",n:"Instant noodles (mì gói)",u:"1 pack",cat:4,k:380,p:8,c:52,f:15,can:0},
+ {id:"friedchickrice",n:"Fried chicken rice set (cơm gà rán)",u:"1 plate",cat:4,k:780,p:30,c:95,f:28,can:0}
 ];
 var TRAYS=[
  {n:"Lean chicken tray",d:"1.5 rice, chicken breast, boiled greens, soup",it:[["rice",1.5],["chickBreast",1.5],["vegBoiled",1],["soupVeg",1]]},
