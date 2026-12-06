@@ -993,10 +993,40 @@ function foodList(q,meal){
     h+='<h4 style="margin:12px 0 2px">'+esc(cn)+'</h4>'+rows.map(function(f){
       return '<button class="exline" data-act="add-food" data-meal="'+meal+'" data-id="'+f.id+'"><span>'+esc(f.n)+'<small>'+esc(f.u)+'</small></span><span>'+f.k+' kcal · '+f.p+' g P</span></button>';}).join("");
   });
-  return h||'<p class="muted sm" style="margin-top:10px">No match. Add it below as a custom food.</p>';
+  return h||'<p class="muted sm" style="margin-top:10px">No match in the library. Use "Search online" below, or add it as a custom food.</p>';
+}
+var onlineRes=[],onlineCtl=null;
+function cl(v,mx){v=Number(v);return isFinite(v)&&v>=0?Math.min(v,mx):0;}
+function offSearch(q,sig){
+  var url="https://world.openfoodfacts.org/cgi/search.pl?search_terms="+encodeURIComponent(q)+"&search_simple=1&action=process&json=1&page_size=10&fields=product_name,brands,nutriments,serving_size,serving_quantity";
+  return fetch(url,{signal:sig}).then(function(r){if(!r.ok)throw new Error("http");return r.json();}).then(function(j){
+    var out=[];(j.products||[]).forEach(function(x){var n=x.nutriments||{},nm=(x.product_name||"").trim();if(!nm)return;
+      var sv=Number(x.serving_quantity)>0&&n["energy-kcal_serving"]>0,sfx=sv?"_serving":"_100g",k=Number(n["energy-kcal"+sfx]);if(!(k>0))return;
+      out.push({n:(nm+(x.brands?" ("+String(x.brands).split(",")[0].trim()+")":"")).slice(0,70),u:sv?("1 serving"+(x.serving_size?" "+String(x.serving_size).slice(0,20):"")):"100 g",k:Math.min(k,2000),p:cl(n["proteins"+sfx],200),c:cl(n["carbohydrates"+sfx],400),f:cl(n["fat"+sfx],200),src:"Open Food Facts"});});
+    return out.slice(0,6);});
+}
+function aiLookup(q,sig){
+  if(!SAMPLE)return Promise.resolve([]);
+  return SAMPLE.json("Estimate the nutrition of this food for a typical single serving: \""+q.slice(0,80)+"\". It may be Vietnamese, fast food or a packaged product. Return ONLY JSON: {\"items\":[{\"n\":\"name\",\"u\":\"serving size description\",\"k\":kcal,\"p\":protein g,\"c\":carbs g,\"f\":fat g}]} with 1 to 3 plausible variants (for example small and large). Use realistic values. If it is not a food return {\"items\":[]}.",{signal:sig,modelTier:"default"}).then(function(r){
+    var out=[];(r&&Array.isArray(r.items)?r.items:[]).slice(0,3).forEach(function(x){if(!x||typeof x.n!=="string")return;var k=Number(x.k);if(!(k>0&&k<=2500))return;
+      out.push({n:x.n.slice(0,70),u:String(x.u||"1 serving").slice(0,40),k:k,p:cl(x.p,200),c:cl(x.c,400),f:cl(x.f,200),src:"Claude estimate"});});return out;});
+}
+function onlineSearch(){
+  var q=($("#foodQ")||{value:""}).value.trim(),out=$("#onlineOut");
+  if(!q){toast("Type a food name first.");return;}
+  if(onlineCtl)onlineCtl.abort();onlineCtl=new AbortController();var ctl=onlineCtl;
+  out.innerHTML='<p class="muted sm" style="margin-top:8px">Searching…</p>';
+  var to=setTimeout(function(){ctl.abort();},9000);
+  offSearch(q,ctl.signal).catch(function(){return [];}).then(function(r){
+    if(r.length||!SAMPLE)return r;
+    clearTimeout(to);to=setTimeout(function(){ctl.abort();},60000);return aiLookup(q,ctl.signal).catch(function(){return [];});
+  }).then(function(r){clearTimeout(to);onlineRes=r;var o=$("#onlineOut");if(!o)return;
+    o.innerHTML=r.length?'<p class="muted sm" style="margin:8px 0 2px">Tap one to add it. Check the numbers, they are estimates.</p>'+r.map(function(x,i){
+      return '<button class="exline" data-act="online-add" data-i="'+i+'"><span>'+esc(x.n)+'<small>'+esc(x.u)+' · '+esc(x.src)+'</small></span><span>'+fmtK(x.k)+' kcal · '+Math.round(x.p)+' g P</span></button>';}).join(""):
+      '<p class="muted sm" style="margin-top:8px">Nothing found online'+(SAMPLE?'':' (online search is not available from this page)')+'. Add it as a custom food below.</p>';});
 }
 function addSheet(meal){
-  view.addMeal=meal;
+  view.addMeal=meal;onlineRes=[];
   var h=sheetTop("Add to "+mealName(meal),"Tap a food to add one portion. Change the amount with + and − in the meal.");
   h+='<div><h4>Quick canteen trays</h4>'+TRAYS.map(function(t,i){
     var s=sumItems(t.it.map(function(x){return mkItem(foodById(x[0]),x[1]);}));
@@ -1004,7 +1034,7 @@ function addSheet(meal){
   if(S.favs.length)h+='<div><h4>My meals</h4>'+S.favs.map(function(f,i){
     var s=sumItems(f.items);
     return '<div class="row" style="flex-wrap:nowrap"><button class="exline" style="flex:1" data-act="add-fav" data-meal="'+meal+'" data-i="'+i+'"><span>'+esc(f.n)+'</span><span>'+fmtK(s.k)+' kcal · '+Math.round(s.p)+' g P</span></button><button class="btn ghost small" data-act="del-fav" data-meal="'+meal+'" data-i="'+i+'" aria-label="Delete '+esc(f.n)+'">Delete</button></div>';}).join("")+'</div>';
-  h+='<div><h4>Search dishes</h4><input class="sel" id="foodQ" data-f="foodq" placeholder="Search: gà, cơm, sườn, phở, sữa…" autocomplete="off" style="margin-top:8px"><div id="foodList">'+foodList("",meal)+'</div></div>';
+  h+='<div><h4>Search dishes</h4><input class="sel" id="foodQ" data-f="foodq" placeholder="Search: gà, cơm, sườn, phở, sữa…" autocomplete="off" style="margin-top:8px"><div id="foodList">'+foodList("",meal)+'</div><div class="row" style="margin-top:10px"><button class="btn ghost small" data-act="online-search">Search online</button></div><div id="onlineOut" role="status"></div></div>';
   h+='<div><h4>Custom food</h4><p class="muted sm" style="margin:4px 0 8px">For a dish that is not listed. Enter the total for what you ate.</p><div class="form">'+
    '<label style="flex:1;min-width:8rem">Name<input id="cuN" placeholder="e.g. Bún bò"></label><label style="width:5rem">kcal<input id="cuK" inputmode="numeric"></label><label style="width:5rem">Protein g<input id="cuP" inputmode="numeric"></label>'+
    '<button class="btn" data-act="custom-add" data-meal="'+meal+'">Add</button></div></div>';
@@ -1235,6 +1265,8 @@ document.addEventListener("click",function(e){
    case "add-fav":{var fv=S.favs[+d.i];if(fv){addItems(view.date,d.meal,fv.items);render(true);toast(fv.n+" added");}break;}
    case "del-fav":S.favs.splice(+d.i,1);touch();addSheet(d.meal);break;
    case "q":{var qa=itemsOf(view.date,d.meal),qi=qa[+d.i];if(!qi)break;qi.q+=+d.d;if(qi.q<0.5)qa.splice(+d.i,1);syncHabits(view.date);touch();render(true);break;}
+   case "online-search":onlineSearch();break;
+   case "online-add":{var oi=onlineRes[+d.i];if(oi){addItems(view.date,view.addMeal,[{n:oi.n,u:oi.u,q:1,k:oi.k,p:oi.p,c:oi.c,f:oi.f,can:0}]);render(true);toast("Added "+oi.n.slice(0,30));}break;}
    case "custom-add":{var nm=$("#cuN").value.trim(),ck=num($("#cuK").value),cp=num($("#cuP").value)||0;if(!nm||ck==null||ck<=0){toast("Enter a name and calories.");break;}
      addItems(view.date,d.meal,[{n:nm.slice(0,60),u:"custom",q:1,k:ck,p:cp,c:0,f:0,can:0}]);render(true);toast("Added");$("#cuN").value="";$("#cuK").value="";$("#cuP").value="";break;}
    case "savefav":{if(!itemsOf(view.date,d.meal).length)break;view.favMeal=d.meal;openSheet(sheetTop("Save as favourite","Name this meal so you can add it again in one tap.")+'<div class="form"><label style="flex:1">Name<input id="favName" placeholder="e.g. Usual lunch tray"></label><button class="btn" data-act="savefav-ok">Save</button></div>');break;}
