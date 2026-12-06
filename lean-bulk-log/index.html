@@ -437,7 +437,7 @@ function fresh(){
   return {v:1,updated:0,start:"2026-11-30",
     weights:[{d:"2026-11-28",kg:59.7}],
     inbody:[BASE_SCAN()],
-    sessions:{},habits:{},starts:{},food:{},favs:[],tg:{k:2750,p:125,c:380,f:70},fadj:10};
+    sessions:{},habits:{},starts:{},food:{},favs:[],lib:[],tg:{k:2750,p:125,c:380,f:70},fadj:10};
 }
 function normalize(o){var f=fresh();if(!o||typeof o!=="object")o=fresh();
   for(var k in f){if(o[k]==null)o[k]=f[k];}
@@ -923,7 +923,14 @@ var TRAYS=[
 var SAMPLE=null,photoFile=null,draft=[],draftNote="",photoCtl=null;
 function fmtK(n){return Math.round(n).toLocaleString("en-US");}
 function norm(s){return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/đ/g,"d");}
-function foodById(id){for(var i=0;i<FOODS.length;i++)if(FOODS[i].id===id)return FOODS[i];return null;}
+function foodById(id){for(var i=0;i<FOODS.length;i++)if(FOODS[i].id===id)return FOODS[i];
+  for(var j=0;j<S.lib.length;j++)if(S.lib[j].id===id)return S.lib[j];return null;}
+function saveLib(x){
+  var key=norm(x.n+" "+x.u),i;
+  for(i=0;i<S.lib.length;i++)if(norm(S.lib[i].n+" "+S.lib[i].u)===key)return S.lib[i];
+  var f={id:"u"+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36),n:x.n,u:x.u,k:x.k,p:x.p,c:x.c,f:x.f,can:0};
+  S.lib.push(f);return f;
+}
 function mkItem(f,q){return {n:f.n,u:f.u,q:q,k:f.k,p:f.p,c:f.c,f:f.f,can:f.can?1:0};}
 function mealName(k){for(var i=0;i<MEALS.length;i++)if(MEALS[i][0]===k)return MEALS[i][1];return k;}
 function itemsOf(date,meal){return (S.food[date]&&S.food[date][meal])||[];}
@@ -993,6 +1000,9 @@ function foodList(q,meal){
     h+='<h4 style="margin:12px 0 2px">'+esc(cn)+'</h4>'+rows.map(function(f){
       return '<button class="exline" data-act="add-food" data-meal="'+meal+'" data-id="'+f.id+'"><span>'+esc(f.n)+'<small>'+esc(f.u)+'</small></span><span>'+f.k+' kcal · '+f.p+' g P</span></button>';}).join("");
   });
+  var mine=S.lib.filter(function(f){return !nq||norm(f.n+" "+f.u).indexOf(nq)>=0;});
+  if(mine.length)h='<h4 style="margin:12px 0 2px">My saved foods</h4>'+mine.map(function(f){
+    return '<div class="row" style="flex-wrap:nowrap"><button class="exline" style="flex:1" data-act="add-food" data-meal="'+meal+'" data-id="'+f.id+'"><span>'+esc(f.n)+'<small>'+esc(f.u)+'</small></span><span>'+fmtK(f.k)+' kcal · '+Math.round(f.p)+' g P</span></button><button class="btn ghost small" data-act="del-lib" data-id="'+f.id+'" aria-label="Remove '+esc(f.n)+' from my saved foods">Remove</button></div>';}).join("")+h;
   return h||'<p class="muted sm" style="margin-top:10px">No match in the library. Use "Search online" below, or add it as a custom food.</p>';
 }
 var onlineRes=[],onlineCtl=null;
@@ -1266,9 +1276,10 @@ document.addEventListener("click",function(e){
    case "del-fav":S.favs.splice(+d.i,1);touch();addSheet(d.meal);break;
    case "q":{var qa=itemsOf(view.date,d.meal),qi=qa[+d.i];if(!qi)break;qi.q+=+d.d;if(qi.q<0.5)qa.splice(+d.i,1);syncHabits(view.date);touch();render(true);break;}
    case "online-search":onlineSearch();break;
-   case "online-add":{var oi=onlineRes[+d.i];if(oi){addItems(view.date,view.addMeal,[{n:oi.n,u:oi.u,q:1,k:oi.k,p:oi.p,c:oi.c,f:oi.f,can:0}]);render(true);toast("Added "+oi.n.slice(0,30));}break;}
+   case "online-add":{var oi=onlineRes[+d.i];if(oi){saveLib(oi);addItems(view.date,view.addMeal,[mkItem({n:oi.n,u:oi.u,k:oi.k,p:oi.p,c:oi.c,f:oi.f,can:0},1)]);var fl2=$("#foodList");if(fl2)fl2.innerHTML=foodList($("#foodQ").value,view.addMeal);render(true);toast("Added and saved to your foods");}break;}
+   case "del-lib":S.lib=S.lib.filter(function(f){return f.id!==d.id;});touch();var fl3=$("#foodList");if(fl3)fl3.innerHTML=foodList($("#foodQ").value,view.addMeal);break;
    case "custom-add":{var nm=$("#cuN").value.trim(),ck=num($("#cuK").value),cp=num($("#cuP").value)||0;if(!nm||ck==null||ck<=0){toast("Enter a name and calories.");break;}
-     addItems(view.date,d.meal,[{n:nm.slice(0,60),u:"custom",q:1,k:ck,p:cp,c:0,f:0,can:0}]);render(true);toast("Added");$("#cuN").value="";$("#cuK").value="";$("#cuP").value="";break;}
+     var cf=saveLib({n:nm.slice(0,60),u:"custom",k:ck,p:cp,c:0,f:0});addItems(view.date,d.meal,[mkItem(cf,1)]);var fl4=$("#foodList");if(fl4)fl4.innerHTML=foodList($("#foodQ").value,view.addMeal);render(true);toast("Added and saved to your foods");$("#cuN").value="";$("#cuK").value="";$("#cuP").value="";break;}
    case "savefav":{if(!itemsOf(view.date,d.meal).length)break;view.favMeal=d.meal;openSheet(sheetTop("Save as favourite","Name this meal so you can add it again in one tap.")+'<div class="form"><label style="flex:1">Name<input id="favName" placeholder="e.g. Usual lunch tray"></label><button class="btn" data-act="savefav-ok">Save</button></div>');break;}
    case "savefav-ok":{var fn=$("#favName").value.trim(),fsrc=itemsOf(view.date,view.favMeal);if(!fn||!fsrc.length){toast("Enter a name.");break;}
      S.favs.unshift({n:fn.slice(0,40),items:JSON.parse(JSON.stringify(fsrc))});S.favs=S.favs.slice(0,12);touch();closeSheet();toast("Saved to My meals");break;}
