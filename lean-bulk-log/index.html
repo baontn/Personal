@@ -210,6 +210,10 @@ textarea.code{width:100%;height:90px;border-radius:8px;border:1px solid var(--li
 .stepper input{height:52px;border-radius:12px;border:1px solid var(--line);background:var(--bg);text-align:center;font-family:var(--f-display);font-weight:700;font-size:1.7rem;min-width:0;width:100%;font-variant-numeric:tabular-nums}
 .btn.log{width:100%;min-height:54px;font-size:1.1rem;border-radius:12px}
 .big{font-family:var(--f-display);font-size:2.4rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.fsplit{display:flex;height:10px;background:var(--surface2);border-radius:6px;position:relative;margin-top:6px;overflow:visible}
+.fsplit i{display:block;height:100%}.fsplit i.sf{background:var(--c-target);border-radius:6px 0 0 6px}.fsplit i.uf{background:var(--c-data);border-radius:0 6px 6px 0}.fsplit i.sf:last-of-type{border-radius:6px}
+.fsplit b{position:absolute;top:-3px;bottom:-3px;border-left:2px solid var(--text);opacity:.55}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.dot.sf{background:var(--c-target)}.dot.uf{background:var(--c-data)}
 .mbar{margin-top:12px}
 .fitem{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
 .fitem small{display:block;color:var(--muted);font-size:.78rem}
@@ -928,16 +932,19 @@ function foodById(id){for(var i=0;i<FOODS.length;i++)if(FOODS[i].id===id)return 
 function saveLib(x){
   var key=norm(x.n+" "+x.u),i;
   for(i=0;i<S.lib.length;i++)if(norm(S.lib[i].n+" "+S.lib[i].u)===key)return S.lib[i];
-  var f={id:"u"+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36),n:x.n,u:x.u,k:x.k,p:x.p,c:x.c,f:x.f,can:0};
+  var f={id:"u"+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36),n:x.n,u:x.u,k:x.k,p:x.p,c:x.c,f:x.f,s:(x.s!=null?Math.min(x.s,x.f):Math.round(x.f*0.35*10)/10),can:0};
   S.lib.push(f);return f;
 }
-function mkItem(f,q){return {n:f.n,u:f.u,q:q,k:f.k,p:f.p,c:f.c,f:f.f,can:f.can?1:0};}
+var SAT={rice:.3,friedrice:.3,noodle:.3,pho:.4,buncha:.38,sticky:.3,banhmi:.35,bread:.2,chickBreast:.27,chickFried:.28,porkBraised:.38,ribs:.38,porkStir:.36,beefStir:.42,fishBraised:.25,fishFried:.2,eggFried:.3,eggBoiled:.32,tofu:.15,springroll:.22,shrimp:.2,vegStir:.15,soupMeat:.38,milk:.62,soymilk:.15,yogurt:.62,nuts:.14,pb:.2,oats:.2,whey:.5,milktea:.55,coffeemilk:.62,bigmac:.38,cheeseb:.42,qpounder:.42,chickburger:.2,kfc:.25,nuggets:.22,fries:.15,pizza:.38,subway:.2,hotdog:.4,donut:.4,cupnoodle:.45,friedchickrice:.28};
+function satFor(f){return f.s!=null?f.s:Math.round(f.f*(SAT[f.id]!=null?SAT[f.id]:0.35)*10)/10;}
+function itSat(i){return i.s!=null?i.s:i.f*0.35;}
+function mkItem(f,q){return {n:f.n,u:f.u,q:q,k:f.k,p:f.p,c:f.c,f:f.f,s:Math.min(satFor(f),f.f),can:f.can?1:0};}
 function mealName(k){for(var i=0;i<MEALS.length;i++)if(MEALS[i][0]===k)return MEALS[i][1];return k;}
 function itemsOf(date,meal){return (S.food[date]&&S.food[date][meal])||[];}
-function sumItems(items){var t={k:0,p:0,c:0,f:0},a=1+(S.fadj||0)/100;
-  items.forEach(function(i){var m=i.can?a:1;t.k+=i.q*i.k*m;t.p+=i.q*i.p;t.c+=i.q*i.c;t.f+=i.q*i.f*m;});return t;}
-function dayTotals(date){var t={k:0,p:0,c:0,f:0,n:0};
-  MEALS.forEach(function(m){var its=itemsOf(date,m[0]),s=sumItems(its);t.n+=its.length;t.k+=s.k;t.p+=s.p;t.c+=s.c;t.f+=s.f;});return t;}
+function sumItems(items){var t={k:0,p:0,c:0,f:0,s:0},a=1+(S.fadj||0)/100;
+  items.forEach(function(i){var m=i.can?a:1;t.k+=i.q*i.k*m;t.p+=i.q*i.p;t.c+=i.q*i.c;t.f+=i.q*i.f*m;t.s+=i.q*Math.min(itSat(i),i.f)*m;});return t;}
+function dayTotals(date){var t={k:0,p:0,c:0,f:0,s:0,n:0};
+  MEALS.forEach(function(m){var its=itemsOf(date,m[0]),s=sumItems(its);t.n+=its.length;t.k+=s.k;t.p+=s.p;t.c+=s.c;t.f+=s.f;t.s+=s.s;});return t;}
 function syncHabits(date){var t=dayTotals(date);if(!t.n)return;var hb=S.habits[date]||(S.habits[date]={});hb.cal=t.k>=S.tg.k*0.9;hb.pro=t.p>=S.tg.p*0.9;}
 function addItems(date,meal,items){
   var d=S.food[date]||(S.food[date]={}),arr=d[meal]||(d[meal]=[]);
@@ -950,6 +957,13 @@ function dateBar(date){
    '<div class="mid"><b>'+esc(fmt(date))+'</b><span class="muted sm">'+(isToday?"Today":(date<todayISO()?"Past day":"Upcoming"))+'</span></div>'+
    '<button class="icon-btn" data-act="day" data-d="1" aria-label="Next day"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></section>';
 }
+function fatSplit(t){
+  if(!(t.f>0))return '';
+  var sat=Math.min(t.s,t.f),uns=t.f-sat,lim=S.tg.k*0.10/9,mx=Math.max(t.f,S.tg.f,lim,1),share=Math.round(100*sat/t.f);
+  return '<div class="mbar"><div class="row sp"><span>Fat split</span><span class="muted sm">'+Math.round(share)+'% saturated</span></div>'+
+   '<div class="fsplit" role="img" aria-label="'+fmtK(sat)+' grams saturated and '+fmtK(uns)+' grams unsaturated fat"><i class="sf" style="width:'+(100*sat/mx)+'%"></i><i class="uf" style="width:'+(100*uns/mx)+'%"></i><b style="left:'+Math.min(100,100*lim/mx)+'%"></b></div>'+
+   '<div class="row sp sm" style="margin-top:4px"><span><i class="dot sf"></i>Saturated '+(Math.round(sat*10)/10)+' g <span class="muted">(limit about '+Math.round(lim)+' g)</span></span><span><i class="dot uf"></i>Unsaturated '+(Math.round(uns*10)/10)+' g</span></div></div>';
+}
 function mbar(label,val,goal,unit){var pct=goal?Math.min(100,100*val/goal):0;
   return '<div class="mbar"><div class="row sp"><span>'+label+'</span><span class="muted sm">'+fmtK(val)+' / '+fmtK(goal)+' '+unit+'</span></div><div class="prog"><i style="width:'+pct+'%"></i></div></div>';}
 function sheetTop(title,sub){return '<div class="sheet-top"><div><h2>'+esc(title)+'</h2>'+(sub?'<p class="muted sm">'+esc(sub)+'</p>':'')+'</div><button class="icon-btn close" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';}
@@ -961,17 +975,18 @@ function foodView(){
     if(remP>10)tip+="About "+Math.round(remP)+" g protein to go: one chicken-breast portion gives 37 g, 3 eggs 18 g, a whey scoop 24 g. ";
     if(remK>300)tip+="About "+fmtK(remK)+" kcal left to eat today. ";
     else if(remK<-250)tip+="You are "+fmtK(-remK)+" kcal over target. Fine now and then, but watch your weekly weight gain. ";
+    if(t.f>20&&t.s/t.f>0.4)tip+="Over 40% of today's fat is saturated (fried, fatty meat, milk tea). Swap one item for fish, eggs, tofu or nuts. ";
     if(!tip)tip="You hit today's targets.";
   }
   h+='<div class="card"><h2>Calories today</h2><div class="row sp" style="margin-top:6px"><div><span class="big">'+fmtK(t.k)+'</span> <span class="muted">kcal</span></div>'+
    '<div class="muted sm" style="text-align:right">Likely range<br>'+fmtK(t.k*0.85)+'–'+fmtK(t.k*1.15)+'</div></div>'+
-   mbar("Calories",t.k,G.k,"kcal")+mbar("Protein",t.p,G.p,"g")+mbar("Carbs",t.c,G.c,"g")+mbar("Fat",t.f,G.f,"g")+
+   mbar("Calories",t.k,G.k,"kcal")+mbar("Protein",t.p,G.p,"g")+mbar("Carbs",t.c,G.c,"g")+mbar("Fat",t.f,G.f,"g")+fatSplit(t)+
    '<p class="sm" style="margin-top:12px">'+esc(tip)+'</p></div>';
   MEALS.forEach(function(m){
     var its=itemsOf(date,m[0]),s=sumItems(its),a=1+S.fadj/100;
     h+='<div class="card"><div class="row sp"><h3>'+m[1]+'</h3><span class="muted sm">'+(its.length?fmtK(s.k)+' kcal · '+Math.round(s.p)+' g protein':'Nothing logged')+'</span></div>';
     its.forEach(function(it,i){
-      h+='<div class="fitem"><div style="min-width:0"><b>'+esc(it.n)+'</b><small>'+esc(it.u||"")+' · '+fmtK(it.q*it.k*(it.can?a:1))+' kcal · '+Math.round(it.q*it.p)+' g protein</small></div>'+
+      h+='<div class="fitem"><div style="min-width:0"><b>'+esc(it.n)+'</b><small>'+esc(it.u||"")+' · '+fmtK(it.q*it.k*(it.can?a:1))+' kcal · '+Math.round(it.q*it.p)+' g protein · fat '+(Math.round(it.q*it.f*10)/10)+' g (sat '+(Math.round(it.q*Math.min(itSat(it),it.f)*10)/10)+')</small></div>'+
         '<div class="qty"><button data-act="q" data-meal="'+m[0]+'" data-i="'+i+'" data-d="-0.5" aria-label="Less of '+esc(it.n)+'">−</button><span>'+it.q+'</span><button data-act="q" data-meal="'+m[0]+'" data-i="'+i+'" data-d="0.5" aria-label="More of '+esc(it.n)+'">+</button></div></div>';
     });
     h+='<div class="exfoot" style="padding:10px 0 0"><button class="btn small" data-act="meal-add" data-meal="'+m[0]+'">+ Add food</button>'+
@@ -1012,14 +1027,14 @@ function offSearch(q,sig){
   return fetch(url,{signal:sig}).then(function(r){if(!r.ok)throw new Error("http");return r.json();}).then(function(j){
     var out=[];(j.products||[]).forEach(function(x){var n=x.nutriments||{},nm=(x.product_name||"").trim();if(!nm)return;
       var sv=Number(x.serving_quantity)>0&&n["energy-kcal_serving"]>0,sfx=sv?"_serving":"_100g",k=Number(n["energy-kcal"+sfx]);if(!(k>0))return;
-      out.push({n:(nm+(x.brands?" ("+String(x.brands).split(",")[0].trim()+")":"")).slice(0,70),u:sv?("1 serving"+(x.serving_size?" "+String(x.serving_size).slice(0,20):"")):"100 g",k:Math.min(k,2000),p:cl(n["proteins"+sfx],200),c:cl(n["carbohydrates"+sfx],400),f:cl(n["fat"+sfx],200),src:"Open Food Facts"});});
+      out.push({n:(nm+(x.brands?" ("+String(x.brands).split(",")[0].trim()+")":"")).slice(0,70),u:sv?("1 serving"+(x.serving_size?" "+String(x.serving_size).slice(0,20):"")):"100 g",k:Math.min(k,2000),p:cl(n["proteins"+sfx],200),c:cl(n["carbohydrates"+sfx],400),f:cl(n["fat"+sfx],200),s:(n["saturated-fat"+sfx]!=null?cl(n["saturated-fat"+sfx],200):null),src:"Open Food Facts"});});
     return out.slice(0,6);});
 }
 function aiLookup(q,sig){
   if(!SAMPLE)return Promise.resolve([]);
-  return SAMPLE.json("Estimate the nutrition of this food for a typical single serving: \""+q.slice(0,80)+"\". It may be Vietnamese, fast food or a packaged product. Return ONLY JSON: {\"items\":[{\"n\":\"name\",\"u\":\"serving size description\",\"k\":kcal,\"p\":protein g,\"c\":carbs g,\"f\":fat g}]} with 1 to 3 plausible variants (for example small and large). Use realistic values. If it is not a food return {\"items\":[]}.",{signal:sig,modelTier:"default"}).then(function(r){
+  return SAMPLE.json("Estimate the nutrition of this food for a typical single serving: \""+q.slice(0,80)+"\". It may be Vietnamese, fast food or a packaged product. Return ONLY JSON: {\"items\":[{\"n\":\"name\",\"u\":\"serving size description\",\"k\":kcal,\"p\":protein g,\"c\":carbs g,\"f\":fat g,\"s\":saturated fat g (part of f)}]} with 1 to 3 plausible variants (for example small and large). Use realistic values. If it is not a food return {\"items\":[]}.",{signal:sig,modelTier:"default"}).then(function(r){
     var out=[];(r&&Array.isArray(r.items)?r.items:[]).slice(0,3).forEach(function(x){if(!x||typeof x.n!=="string")return;var k=Number(x.k);if(!(k>0&&k<=2500))return;
-      out.push({n:x.n.slice(0,70),u:String(x.u||"1 serving").slice(0,40),k:k,p:cl(x.p,200),c:cl(x.c,400),f:cl(x.f,200),src:"Claude estimate"});});return out;});
+      out.push({n:x.n.slice(0,70),u:String(x.u||"1 serving").slice(0,40),k:k,p:cl(x.p,200),c:cl(x.c,400),f:cl(x.f,200),s:(x.s!=null?Math.min(cl(x.s,200),cl(x.f,200)):null),src:"Claude estimate"});});return out;});
 }
 function onlineSearch(){
   var q=($("#foodQ")||{value:""}).value.trim(),out=$("#onlineOut");
@@ -1046,7 +1061,7 @@ function addSheet(meal){
     return '<div class="row" style="flex-wrap:nowrap"><button class="exline" style="flex:1" data-act="add-fav" data-meal="'+meal+'" data-i="'+i+'"><span>'+esc(f.n)+'</span><span>'+fmtK(s.k)+' kcal · '+Math.round(s.p)+' g P</span></button><button class="btn ghost small" data-act="del-fav" data-meal="'+meal+'" data-i="'+i+'" aria-label="Delete '+esc(f.n)+'">Delete</button></div>';}).join("")+'</div>';
   h+='<div><h4>Search dishes</h4><input class="sel" id="foodQ" data-f="foodq" placeholder="Search: gà, cơm, sườn, phở, sữa…" autocomplete="off" style="margin-top:8px"><div id="foodList">'+foodList("",meal)+'</div><div class="row" style="margin-top:10px"><button class="btn ghost small" data-act="online-search">Search online</button></div><div id="onlineOut" role="status"></div></div>';
   h+='<div><h4>Custom food</h4><p class="muted sm" style="margin:4px 0 8px">For a dish that is not listed. Enter the total for what you ate.</p><div class="form">'+
-   '<label style="flex:1;min-width:8rem">Name<input id="cuN" placeholder="e.g. Bún bò"></label><label style="width:5rem">kcal<input id="cuK" inputmode="numeric"></label><label style="width:5rem">Protein g<input id="cuP" inputmode="numeric"></label>'+
+   '<label style="flex:1;min-width:8rem">Name<input id="cuN" placeholder="e.g. Bún bò"></label><label style="width:5rem">kcal<input id="cuK" inputmode="numeric"></label><label style="width:5rem">Protein g<input id="cuP" inputmode="numeric"></label><label style="width:5rem">Fat g<input id="cuF" inputmode="numeric"></label><label style="width:5rem">Sat fat g<input id="cuS" inputmode="numeric"></label>'+
    '<button class="btn" data-act="custom-add" data-meal="'+meal+'">Add</button></div></div>';
   openSheet(h);
 }
@@ -1276,10 +1291,10 @@ document.addEventListener("click",function(e){
    case "del-fav":S.favs.splice(+d.i,1);touch();addSheet(d.meal);break;
    case "q":{var qa=itemsOf(view.date,d.meal),qi=qa[+d.i];if(!qi)break;qi.q+=+d.d;if(qi.q<0.5)qa.splice(+d.i,1);syncHabits(view.date);touch();render(true);break;}
    case "online-search":onlineSearch();break;
-   case "online-add":{var oi=onlineRes[+d.i];if(oi){saveLib(oi);addItems(view.date,view.addMeal,[mkItem({n:oi.n,u:oi.u,k:oi.k,p:oi.p,c:oi.c,f:oi.f,can:0},1)]);var fl2=$("#foodList");if(fl2)fl2.innerHTML=foodList($("#foodQ").value,view.addMeal);render(true);toast("Added and saved to your foods");}break;}
+   case "online-add":{var oi=onlineRes[+d.i];if(oi){saveLib(oi);addItems(view.date,view.addMeal,[mkItem(saveLib(oi),1)]);var fl2=$("#foodList");if(fl2)fl2.innerHTML=foodList($("#foodQ").value,view.addMeal);render(true);toast("Added and saved to your foods");}break;}
    case "del-lib":S.lib=S.lib.filter(function(f){return f.id!==d.id;});touch();var fl3=$("#foodList");if(fl3)fl3.innerHTML=foodList($("#foodQ").value,view.addMeal);break;
    case "custom-add":{var nm=$("#cuN").value.trim(),ck=num($("#cuK").value),cp=num($("#cuP").value)||0;if(!nm||ck==null||ck<=0){toast("Enter a name and calories.");break;}
-     var cf=saveLib({n:nm.slice(0,60),u:"custom",k:ck,p:cp,c:0,f:0});addItems(view.date,d.meal,[mkItem(cf,1)]);var fl4=$("#foodList");if(fl4)fl4.innerHTML=foodList($("#foodQ").value,view.addMeal);render(true);toast("Added and saved to your foods");$("#cuN").value="";$("#cuK").value="";$("#cuP").value="";break;}
+     var cfat=num($("#cuF").value)||0,csat=num($("#cuS").value),cf=saveLib({n:nm.slice(0,60),u:"custom",k:ck,p:cp,c:0,f:cfat,s:csat!=null?Math.min(csat,cfat):null});addItems(view.date,d.meal,[mkItem(cf,1)]);var fl4=$("#foodList");if(fl4)fl4.innerHTML=foodList($("#foodQ").value,view.addMeal);render(true);toast("Added and saved to your foods");$("#cuN").value="";$("#cuK").value="";$("#cuP").value="";$("#cuF").value="";$("#cuS").value="";break;}
    case "savefav":{if(!itemsOf(view.date,d.meal).length)break;view.favMeal=d.meal;openSheet(sheetTop("Save as favourite","Name this meal so you can add it again in one tap.")+'<div class="form"><label style="flex:1">Name<input id="favName" placeholder="e.g. Usual lunch tray"></label><button class="btn" data-act="savefav-ok">Save</button></div>');break;}
    case "savefav-ok":{var fn=$("#favName").value.trim(),fsrc=itemsOf(view.date,view.favMeal);if(!fn||!fsrc.length){toast("Enter a name.");break;}
      S.favs.unshift({n:fn.slice(0,40),items:JSON.parse(JSON.stringify(fsrc))});S.favs=S.favs.slice(0,12);touch();closeSheet();toast("Saved to My meals");break;}
