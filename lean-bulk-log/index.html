@@ -214,6 +214,11 @@ textarea.code{width:100%;height:90px;border-radius:8px;border:1px solid var(--li
 .fsplit i{display:block;height:100%}.fsplit i.sf{background:var(--c-target);border-radius:6px 0 0 6px}.fsplit i.uf{background:var(--c-data);border-radius:0 6px 6px 0}.fsplit i.sf:last-of-type{border-radius:6px}
 .fsplit b{position:absolute;top:-3px;bottom:-3px;border-left:2px solid var(--text);opacity:.55}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.dot.sf{background:var(--c-target)}.dot.uf{background:var(--c-data)}
+.demo{display:grid;border-radius:12px;overflow:hidden;background:var(--surface2)}
+.demo img{grid-area:1/1;width:100%;height:auto;display:block}
+.demo img.b{animation:demoflip 1.6s linear infinite}
+@keyframes demoflip{0%,49.99%{opacity:0}50%,100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.demo{grid-template-columns:1fr 1fr;gap:2px}.demo img{grid-area:auto}.demo img.b{animation:none}}
 .mbar{margin-top:12px}
 .fitem{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
 .fitem small{display:block;color:var(--muted);font-size:.78rem}
@@ -267,6 +272,7 @@ textarea.code{width:100%;height:90px;border-radius:8px;border:1px solid var(--li
 "use strict";
 /* ============ DATA ============ */
 var IMG="img/";
+var ANIM={"chestPress":"Leverage_Chest_Press","plateChest":"Leverage_Chest_Press","incDB":"Incline_Dumbbell_Press","pecFly":"Butterfly","rearDelt":"Reverse_Machine_Flyes","latPulldown":"Wide-Grip_Lat_Pulldown","seatedRow":"Seated_Cable_Rows","pushdown":"Triceps_Pushdown","plateShoulder":"Leverage_Shoulder_Press","dbShoulder":"Dumbbell_Shoulder_Press","plateRow":"Leverage_Iso_Row","platePulldown":"Wide-Grip_Lat_Pulldown","legPress":"Leg_Press","legExt":"Leg_Extensions","legCurl":"Lying_Leg_Curls","gluteDrive":"Barbell_Hip_Thrust","adductor":"Thigh_Adductor","abductor":"Thigh_Abductor","dbRDL":"Romanian_Deadlift","bbRDL":"Romanian_Deadlift","splitSquat":"Split_Squat_with_Dumbbells","calfRaise":"Standing_Calf_Raises","dbLateral":"Side_Lateral_Raise","dbCurl":"Dumbbell_Bicep_Curl","hammerCurl":"Hammer_Curls","ohTriExt":"Standing_Dumbbell_Triceps_Extension","plank":"Plank","crunch":"Crunches"};
 var MACHINES=[
  {k:"chestPress",n:"Chest Press",b:"Impulse · selectorized",img:"chest-press.jpg",plc:"placard-chest.jpg",ex:["chestPress"]},
  {k:"pecFly",n:"Pec Fly / Rear Delt",b:"Impulse · selectorized",img:"pec-fly.jpg",plc:"placard-pecfly.jpg",ex:["pecFly","rearDelt"]},
@@ -770,6 +776,7 @@ function exSheet(id){
   var h='<div class="sheet-top"><div><h2>'+esc(E.n)+'</h2><p class="muted sm">'+esc(E.mus)+'</p></div><button class="icon-btn close" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
   h+=m?'<img class="hero-img" src="'+IMG+m.img+'" alt="'+esc(m.n)+' at your gym">':'<div class="noimg">'+ICON_DB+'<span>'+esc(E.eq||"")+'</span></div>';
   if(m&&m.plc)h+='<div><h4>Printed guide on the machine</h4><img class="plc" style="'+(m.plcS?'max-width:240px':'')+'" src="'+IMG+m.plc+'" alt="Start and finish positions printed on the '+esc(m.n)+'"><p class="muted sm" style="margin-top:6px">Start and Finish positions, with the muscles worked highlighted.</p></div>';
+  if(ANIM[id])h+='<div><h4>Movement demo</h4><div class="demo" role="img" aria-label="Two photos alternating to show the start and finish of '+esc(E.n)+'"><img class="a" src="'+IMG+'ex/'+ANIM[id]+'-0.jpg" alt="" loading="lazy"><img class="b" src="'+IMG+'ex/'+ANIM[id]+'-1.jpg" alt="" loading="lazy"></div><p class="muted sm" style="margin-top:6px">A similar exercise shown for the movement. Your machine may look different, so follow the steps below for your setup. Photos from the public-domain Free Exercise DB.</p></div>';
   h+='<div class="chips"><span class="chip">'+E.sets+' × '+E.reps[0]+'–'+E.reps[1]+(E.unit||"")+'</span><span class="chip">Rest '+mmss(restFor(E))+'</span><span class="chip">'+esc(m?m.b:E.eq)+'</span></div>';
   var used=usedIn(id);if(used.length)h+='<p class="muted sm">Used in: '+esc(used.join(", "))+'</p>';
   h+='<div><h4>How to do it</h4><ol class="steps">'+E.steps.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ol></div>';
