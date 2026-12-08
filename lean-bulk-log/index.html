@@ -275,6 +275,7 @@ var MACHINES=[
  {k:"legCurl",n:"V-Bench Leg Curl",b:"Impulse · selectorized",img:"leg-curl.jpg",plc:"placard-legcurl.jpg",ex:["legCurl"]},
  {k:"abAd",n:"Abductor / Adductor",b:"Impulse · selectorized",img:"abductor.jpg",plc:"placard-abad.jpg",ex:["adductor","abductor"]},
  {k:"legPress",n:"Leg Press",b:"Sterling · plate-loaded",img:"leg-press.jpg",ex:["legPress"]},
+ {k:"glute",n:"Glute Drive (Hip Thrust)",b:"Plate-loaded · glute drive",img:"glute-drive.jpg",ex:["gluteDrive"]},
  {k:"pChest",n:"Plate Chest Press",b:"Sterling · iso-lateral",img:"plate-chest.jpg",ex:["plateChest"]},
  {k:"pShoulder",n:"Plate Shoulder Press",b:"Iso-lateral · yellow frame",img:"plate-shoulder.jpg",ex:["plateShoulder"]},
  {k:"pRow",n:"Plate Row",b:"Sterling · iso-lateral",img:"plate-row.jpg",ex:["plateRow"]},
@@ -343,6 +344,10 @@ legCurl:{n:"V-Bench Leg Curl",m:"legCurl",mus:"Hamstrings",k:"i",sets:3,reps:[10
  steps:["Lie face-down on the V-bench with your knees just off the edge, in line with the pivot.","Set the roller on your lower calves, just above the heels.","Curl your heels toward your glutes and squeeze for 1 second.","Lower over 3 seconds until the legs are almost straight."],
  cues:["Hips stay pressed into the pad.","Point the toes slightly toward your shins."],
  bad:["Hips rising as you curl.","Dropping the weight on the way down."]},
+gluteDrive:{n:"Glute Drive (Hip Thrust)",m:"glute",mus:"Glutes · Hamstrings",k:"c",sets:3,reps:[8,12],inc:5,
+ steps:["Load equal plates on both pegs and log the total. Use the crank to slide the foot plate so your shins are vertical at the top.","Sit with your upper back against the angled pad and the roller pad across your hip crease, not your stomach. Feet flat, shoulder-width, on the plate. Hold the handles.","Drive through your heels and lift your hips until your shoulders, hips and knees form a straight line. Squeeze your glutes for 1 second.","Lower under control until the plates are almost touching down, then repeat. Do not drop the weight."],
+ cues:["Ribs down and chin tucked, so the glutes do the work rather than the lower back.","Knees track over your toes and push through the heels."],
+ bad:["Arching the lower back at the top.","Bouncing the weight off the bottom.","Feet too far forward, which shifts the work to the hamstrings."]},
 adductor:{n:"Adductor (inner thigh)",m:"abAd",mus:"Inner thighs",k:"i",sets:2,reps:[12,15],inc:2.5,
  steps:["Set the pads to the 'Adductor' start position with legs apart.","Sit back with your back flat on the pad and the pads on the insides of your knees.","Squeeze your legs together and hold 1 second.","Open slowly to the start."],
  cues:["Controlled speed.","Do not open further than is comfortable."],
@@ -397,7 +402,7 @@ var PLANS={
  upperA:{n:"Upper A",f:"Chest · Back · Shoulders",min:65,ex:["chestPress","latPulldown","plateShoulder","plateRow","pecFly","pushdown","dbCurl"]},
  lowerA:{n:"Lower A",f:"Quads · Hamstrings · Calves",min:60,ex:["legPress","dbRDL","legExt","legCurl","adductor","calfRaise","plank"]},
  upperB:{n:"Upper B",f:"Shoulders · Arms · Back thickness",min:65,ex:["incDB","seatedRow","dbLateral","rearDelt","platePulldown","ohTriExt","hammerCurl"]},
- lowerB:{n:"Lower B",f:"Hamstrings · Glutes · Single leg",min:60,ex:["bbRDL","splitSquat","legCurl","legPress","abductor","calfRaise","crunch"],
+ lowerB:{n:"Lower B",f:"Hamstrings · Glutes · Single leg",min:60,ex:["bbRDL","gluteDrive","splitSquat","legCurl","legPress","calfRaise","crunch"],
    ov:{legPress:{sets:3,reps:[10,12]},calfRaise:{sets:3,reps:[12,15]}}},
  arms:{n:"Arms & Delts",f:"Optional bonus · 30 min",min:30,sets:3,ex:["dbCurl","pushdown","dbLateral","rearDelt"]},
  rest:{n:"Rest day",f:"Walk, stretch, eat",min:0,ex:[]}
@@ -409,8 +414,8 @@ var WEEKS=26;
 /* Default starting weights (kg). Upper body 10-15, lower body 25. Dumbbell moves are per dumbbell, plate machines are total plates. */
 var START={chestPress:15,plateChest:15,incDB:10,pecFly:10,rearDelt:10,latPulldown:15,seatedRow:15,pushdown:10,plateShoulder:10,dbShoulder:10,plateRow:15,platePulldown:15,
  dbLateral:10,dbCurl:10,hammerCurl:10,ohTriExt:10,
- legPress:25,legExt:25,legCurl:25,adductor:25,abductor:25,bbRDL:25,dbRDL:12,splitSquat:10,calfRaise:12};
-var LOWER=["legPress","legExt","legCurl","adductor","abductor","bbRDL","dbRDL","splitSquat","calfRaise"];
+ legPress:25,legExt:25,legCurl:25,adductor:25,abductor:25,bbRDL:25,dbRDL:12,splitSquat:10,calfRaise:12,gluteDrive:25};
+var LOWER=["gluteDrive","legPress","legExt","legCurl","adductor","abductor","bbRDL","dbRDL","splitSquat","calfRaise"];
 function startKg(id){var v=S&&S.starts&&S.starts[id];return v!=null?v:(START[id]!=null?START[id]:10);}
 function wnote(E){if(E.bw)return "";if(!E.m)return /umbbell/.test(E.eq||"")?" · kg per dumbbell":"";return /plate/i.test(MBYK[E.m].b)?" · total plate kg":"";}
 
@@ -579,6 +584,17 @@ function niceTicks(lo,hi,n){var step=(hi-lo)/n,mag=Math.pow(10,Math.floor(Math.l
   for(var v=a;v<=b+1e-9;v+=step)t.push(r1(v*100)/100);return t;}
 
 /* ============ VIEWS: TODAY ============ */
+/* ============ ENERGY BURNED ============ */
+function weightOn(date){var best=null;S.weights.forEach(function(w){if(w.d<=date&&(!best||w.d>best.d))best=w;});if(!best)S.weights.forEach(function(w){if(!best||w.d<best.d)best=w;});return best?best.kg:60;}
+function burnOf(date){
+  var ss=S.sessions[date];if(!ss||!ss.ex)return null;
+  var sets=0;for(var sl in ss.ex)sets+=doneSets(ss.ex[sl]).length;
+  if(!sets)return null;
+  var mins=sets*2.5+5,tm=ss.t0&&ss.fin?(ss.fin-ss.t0)/60000:0;
+  if(tm>=10&&tm<=150)mins=tm;
+  var met=ss.plan&&/^lower/.test(ss.plan)?4.5:(ss.plan==="arms"?3.5:4.0),k=Math.round(met*weightOn(date)*mins/60);
+  return {k:k,lo:Math.round(k*0.75),hi:Math.round(k*1.25),mins:Math.round(mins),sets:sets,timed:tm>=10&&tm<=150};
+}
 function todayView(){
   var date=view.date,ss=S.sessions[date],plan=planFor(date),P=PLANS[plan],wk=weekNo(date);
   var dow=parse(date).getDay(),isToday=date===todayISO();
@@ -598,7 +614,7 @@ function todayView(){
     P.ex.forEach(function(slot){var ex=actual(ss,slot),c=cfg(plan,slot,ex);total+=c.sets;done+=doneSets(ss&&ss.ex&&ss.ex[slot]).length;});
     h+='<div class="card sessionhead"><div class="row sp" style="flex-wrap:nowrap"><div><h2>'+esc(P.n)+'</h2><p class="muted sm">'+esc(P.f)+' · about '+P.min+' min</p></div>'+
        '<div style="text-align:right"><b style="font-family:var(--f-display);font-size:1.6rem">'+done+'/'+total+'</b><div class="muted sm">sets done</div></div></div>'+
-       '<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="'+total+'" aria-valuenow="'+done+'"><i style="width:'+(total?Math.min(100,100*done/total):0)+'%"></i></div>'+
+       '<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="'+total+'" aria-valuenow="'+done+'"><i style="width:'+(total?Math.min(100,100*done/total):0)+'%"></i></div>'+(function(){var b=burnOf(date);return b?'<p class="sm" style="margin-top:8px"><b>About '+fmtK(b.k)+' kcal burned</b> <span class="muted">('+fmtK(b.lo)+'–'+fmtK(b.hi)+', '+b.mins+' min '+(b.timed?'timed':'estimated')+')</span></p>':'';})()+
        '<details class="warm"><summary>Warm-up (5 min)</summary><p style="margin-top:6px">Easy treadmill or bike for 3–5 minutes. Then, on your first exercise, do 2 ramp-up sets: about 50% of your working weight for 8 reps, then 75% for 4 reps. Rest 2–3 minutes on big lifts and 60–90 seconds on isolation moves. Stop each working set with 1–2 reps left.</p></details></div>';
     var op=openSlotFor(date,plan,ss);
     P.ex.forEach(function(slot){h+=exCard(date,ss,plan,slot,op);});
@@ -847,6 +863,7 @@ function progressView(){
   h+='<div class="card"><h4>Consistency</h4><p class="muted sm" style="margin:4px 0 8px">Sessions completed per week (goal: 4).</p>'+cs+
      '<h4 style="margin-top:12px">Habits, last 7 days</h4><div class="dots" style="margin-top:8px">'+hdots+'</div><p class="muted sm" style="margin-top:6px">Filled bar = 3 or more of 4 habits.</p></div>';
 
+  h+=burnCard();
   h+=nutritionCard();
   /* Body scans */
   h+=scanCard(ib);
@@ -980,7 +997,7 @@ function foodView(){
   }
   h+='<div class="card"><h2>Calories today</h2><div class="row sp" style="margin-top:6px"><div><span class="big">'+fmtK(t.k)+'</span> <span class="muted">kcal</span></div>'+
    '<div class="muted sm" style="text-align:right">Likely range<br>'+fmtK(t.k*0.85)+'–'+fmtK(t.k*1.15)+'</div></div>'+
-   mbar("Calories",t.k,G.k,"kcal")+mbar("Protein",t.p,G.p,"g")+mbar("Carbs",t.c,G.c,"g")+mbar("Fat",t.f,G.f,"g")+fatSplit(t)+
+   mbar("Calories",t.k,G.k,"kcal")+mbar("Protein",t.p,G.p,"g")+mbar("Carbs",t.c,G.c,"g")+mbar("Fat",t.f,G.f,"g")+fatSplit(t)+(function(){var b=burnOf(date);return b?'<p class="sm" style="margin-top:12px"><b>Training burned about '+fmtK(b.k)+' kcal</b> <span class="muted">('+fmtK(b.lo)+'–'+fmtK(b.hi)+'). Your target already allows for this, so still aim for the full amount.</span></p>':'';})()+
    '<p class="sm" style="margin-top:12px">'+esc(tip)+'</p></div>';
   MEALS.forEach(function(m){
     var its=itemsOf(date,m[0]),s=sumItems(its),a=1+S.fadj/100;
@@ -1212,6 +1229,19 @@ function saveScan(){
   var w=S.weights.filter(function(p){return p.d===dt;})[0];if(w)w.kg=r.kg;else S.weights.push({d:dt,kg:r.kg});
   closeSheet();touch();render(true);toast("Scan saved");
 }
+function burnCard(){
+  var rows=[],tot7=0,n7=0,today=todayISO(),from=addDays(today,-6);
+  sessionDates().forEach(function(d){var b=burnOf(d);if(!b)return;rows.push({d:d,b:b});if(d>=from&&d<=today){tot7+=b.k;n7++;}});
+  rows.sort(function(a,b){return a.d<b.d?1:-1;});
+  var h='<div class="card"><h4>Calories burned in training</h4>';
+  if(!rows.length)return h+'<p class="muted sm" style="margin:6px 0">Log some sets on the Today tab and your estimated burn appears here.</p></div>';
+  h+='<div class="stats" style="margin-top:8px"><div class="stat"><small>Last 7 days</small><b>'+fmtK(tot7)+'</b><span>kcal in '+n7+' session'+(n7===1?'':'s')+'</span></div>'+
+   '<div class="stat"><small>Average</small><b>'+fmtK(Math.round(rows.reduce(function(a,r){return a+r.b.k;},0)/rows.length))+'</b><span>kcal per session</span></div></div>'+
+   '<div class="tw" style="margin-top:10px"><table><thead><tr><th>Date</th><th>Session</th><th>Min</th><th>kcal</th></tr></thead><tbody>'+
+   rows.slice(0,6).map(function(r){return '<tr><td>'+esc(fmtS(r.d))+'</td><td>'+esc((PLANS[S.sessions[r.d].plan]||{n:"Session"}).n)+'</td><td>'+r.b.mins+'</td><td>'+fmtK(r.b.k)+'</td></tr>';}).join("")+'</tbody></table></div>'+
+   '<p class="muted sm" style="margin-top:8px">Estimate from session length (or set count), your body weight and the type of session, within about 25%. Weight training burns less than it feels like, so the real gain comes from eating enough.</p></div>';
+  return h;
+}
 function nutritionCard(){
   var G=S.tg,days=[],mx=G.k*1.2;
   for(var k=6;k>=0;k--){var dd=addDays(todayISO(),-k),t=dayTotals(dd);days.push({d:dd,t:t});if(t.k>mx)mx=t.k;}
@@ -1359,7 +1389,7 @@ function finish(){
   if(!sets){toast("Log at least one set first.");return;}
   ss.fin=Date.now();touch();render(true);hideRest();
   var mins=ss.t0?Math.max(1,Math.round((ss.fin-ss.t0)/60000)):null;
-  toast("Saved: "+sets+" sets, "+Math.round(vol).toLocaleString("en-US")+" kg volume"+(mins?", "+mins+" min":"")+(prs?", "+prs+" new PR"+(prs>1?"s":""):""));
+  var bn=burnOf(view.date);toast("Saved: "+sets+" sets, "+Math.round(vol).toLocaleString("en-US")+" kg volume"+(mins?", "+mins+" min":"")+(bn?", ~"+bn.k+" kcal burned":"")+(prs?", "+prs+" new PR"+(prs>1?"s":""):""));
 }
 
 /* ============ BOOT ============ */
