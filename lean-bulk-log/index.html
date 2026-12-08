@@ -275,6 +275,7 @@ var MACHINES=[
  {k:"legCurl",n:"V-Bench Leg Curl",b:"Impulse · selectorized",img:"leg-curl.jpg",plc:"placard-legcurl.jpg",ex:["legCurl"]},
  {k:"abAd",n:"Abductor / Adductor",b:"Impulse · selectorized",img:"abductor.jpg",plc:"placard-abad.jpg",ex:["adductor","abductor"]},
  {k:"legPress",n:"Leg Press",b:"Sterling · plate-loaded",img:"leg-press.jpg",ex:["legPress"]},
+ {k:"glute",n:"Glute Drive (Hip Thrust)",b:"Plate-loaded · glute drive",img:"glute-drive.jpg",ex:["gluteDrive"]},
  {k:"pChest",n:"Plate Chest Press",b:"Sterling · iso-lateral",img:"plate-chest.jpg",ex:["plateChest"]},
  {k:"pShoulder",n:"Plate Shoulder Press",b:"Iso-lateral · yellow frame",img:"plate-shoulder.jpg",ex:["plateShoulder"]},
  {k:"pRow",n:"Plate Row",b:"Sterling · iso-lateral",img:"plate-row.jpg",ex:["plateRow"]},
@@ -343,6 +344,10 @@ legCurl:{n:"V-Bench Leg Curl",m:"legCurl",mus:"Hamstrings",k:"i",sets:3,reps:[10
  steps:["Lie face-down on the V-bench with your knees just off the edge, in line with the pivot.","Set the roller on your lower calves, just above the heels.","Curl your heels toward your glutes and squeeze for 1 second.","Lower over 3 seconds until the legs are almost straight."],
  cues:["Hips stay pressed into the pad.","Point the toes slightly toward your shins."],
  bad:["Hips rising as you curl.","Dropping the weight on the way down."]},
+gluteDrive:{n:"Glute Drive (Hip Thrust)",m:"glute",mus:"Glutes · Hamstrings",k:"c",sets:3,reps:[8,12],inc:5,
+ steps:["Load equal plates on both pegs and log the total. Use the crank to slide the foot plate so your shins are vertical at the top.","Sit with your upper back against the angled pad and the roller pad across your hip crease, not your stomach. Feet flat, shoulder-width, on the plate. Hold the handles.","Drive through your heels and lift your hips until your shoulders, hips and knees form a straight line. Squeeze your glutes for 1 second.","Lower under control until the plates are almost touching down, then repeat. Do not drop the weight."],
+ cues:["Ribs down and chin tucked, so the glutes do the work rather than the lower back.","Knees track over your toes and push through the heels."],
+ bad:["Arching the lower back at the top.","Bouncing the weight off the bottom.","Feet too far forward, which shifts the work to the hamstrings."]},
 adductor:{n:"Adductor (inner thigh)",m:"abAd",mus:"Inner thighs",k:"i",sets:2,reps:[12,15],inc:2.5,
  steps:["Set the pads to the 'Adductor' start position with legs apart.","Sit back with your back flat on the pad and the pads on the insides of your knees.","Squeeze your legs together and hold 1 second.","Open slowly to the start."],
  cues:["Controlled speed.","Do not open further than is comfortable."],
@@ -397,7 +402,7 @@ var PLANS={
  upperA:{n:"Upper A",f:"Chest · Back · Shoulders",min:65,ex:["chestPress","latPulldown","plateShoulder","plateRow","pecFly","pushdown","dbCurl"]},
  lowerA:{n:"Lower A",f:"Quads · Hamstrings · Calves",min:60,ex:["legPress","dbRDL","legExt","legCurl","adductor","calfRaise","plank"]},
  upperB:{n:"Upper B",f:"Shoulders · Arms · Back thickness",min:65,ex:["incDB","seatedRow","dbLateral","rearDelt","platePulldown","ohTriExt","hammerCurl"]},
- lowerB:{n:"Lower B",f:"Hamstrings · Glutes · Single leg",min:60,ex:["bbRDL","splitSquat","legCurl","legPress","abductor","calfRaise","crunch"],
+ lowerB:{n:"Lower B",f:"Hamstrings · Glutes · Single leg",min:60,ex:["bbRDL","gluteDrive","splitSquat","legCurl","legPress","calfRaise","crunch"],
    ov:{legPress:{sets:3,reps:[10,12]},calfRaise:{sets:3,reps:[12,15]}}},
  arms:{n:"Arms & Delts",f:"Optional bonus · 30 min",min:30,sets:3,ex:["dbCurl","pushdown","dbLateral","rearDelt"]},
  rest:{n:"Rest day",f:"Walk, stretch, eat",min:0,ex:[]}
@@ -409,8 +414,8 @@ var WEEKS=26;
 /* Default starting weights (kg). Upper body 10-15, lower body 25. Dumbbell moves are per dumbbell, plate machines are total plates. */
 var START={chestPress:15,plateChest:15,incDB:10,pecFly:10,rearDelt:10,latPulldown:15,seatedRow:15,pushdown:10,plateShoulder:10,dbShoulder:10,plateRow:15,platePulldown:15,
  dbLateral:10,dbCurl:10,hammerCurl:10,ohTriExt:10,
- legPress:25,legExt:25,legCurl:25,adductor:25,abductor:25,bbRDL:25,dbRDL:12,splitSquat:10,calfRaise:12};
-var LOWER=["legPress","legExt","legCurl","adductor","abductor","bbRDL","dbRDL","splitSquat","calfRaise"];
+ legPress:25,legExt:25,legCurl:25,adductor:25,abductor:25,bbRDL:25,dbRDL:12,splitSquat:10,calfRaise:12,gluteDrive:25};
+var LOWER=["gluteDrive","legPress","legExt","legCurl","adductor","abductor","bbRDL","dbRDL","splitSquat","calfRaise"];
 function startKg(id){var v=S&&S.starts&&S.starts[id];return v!=null?v:(START[id]!=null?START[id]:10);}
 function wnote(E){if(E.bw)return "";if(!E.m)return /umbbell/.test(E.eq||"")?" · kg per dumbbell":"";return /plate/i.test(MBYK[E.m].b)?" · total plate kg":"";}
 
