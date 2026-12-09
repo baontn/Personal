@@ -814,6 +814,78 @@ function advice(r){
   if(r<=0.45)return {t:"On track. Keep eating and training as planned.",c:"good"};
   return {t:"Gaining fast. Cut about 150 kcal a day to avoid extra fat around the waist.",c:"warn"};
 }
+/* ============ WEEKLY SUMMARY ============ */
+function curWeek(){var w=weekNo(todayISO());return Math.max(1,Math.min(WEEKS,w));}
+function weekData(w){
+  var a=addDays(S.start,(w-1)*7),b=addDays(a,6),today=todayISO(),D={w:w,a:a,b:b,future:a>today};
+  var planned=0,done=0,sets=0,vol=0,prs=0,burn=0,mins=0;
+  for(var i=0;i<7;i++){var d=addDays(a,i);if(d>b)break;
+    var pl=planFor(d),ss=S.sessions[d];
+    if(d<=today&&pl!=="rest"&&SCHED[parse(d).getDay()]!=="rest")planned++;
+    if(ss&&ss.ex){var n=0,hit=false;
+      for(var slot in ss.ex){var id=actual(ss,slot),pb=prevBest(id,d),best=pb;
+        doneSets(ss.ex[slot]).forEach(function(st){n++;if(st.kg!=null){vol+=st.kg*st.reps;var v=e1rm(st.kg,st.reps);if(pb>0&&v>best+0.01){best=v;hit=true;}}});}
+      if(n){done++;sets+=n;if(hit)prs++;var bn=burnOf(d);if(bn){burn+=bn.k;mins+=bn.mins;}}}}
+  D.planned=Math.max(planned,done);D.done=done;D.sets=sets;D.vol=vol;D.prs=prs;D.burn=burn;D.mins=mins;
+  var nd=0,sk=0,sp=0,sf=0,ss2=0,su=0,hitK=0,hitP=0;
+  for(i=0;i<7;i++){d=addDays(a,i);var t=dayTotals(d);if(!t.n)continue;nd++;sk+=t.k;sp+=t.p;sf+=t.f;ss2+=Math.min(t.s,t.f);su+=t.su;if(t.k>=S.tg.k*0.9)hitK++;if(t.p>=S.tg.p*0.9)hitP++;}
+  D.nd=nd;D.k=nd?sk/nd:0;D.p=nd?sp/nd:0;D.su=nd?su/nd:0;D.satShare=sf?ss2/sf:0;D.hitK=hitK;D.hitP=hitP;
+  var ws=S.weights.slice().sort(function(x,y){return x.d<y.d?-1:1;}),before=null,last=null,inWeek=[];
+  ws.forEach(function(x){if(x.d<a)before=x;if(x.d<=b){last=x;}if(x.d>=a&&x.d<=b)inWeek.push(x);});
+  D.wEnd=last&&last.d>=a?last:null;D.wStart=before||(inWeek.length>1?inWeek[0]:null);
+  D.dw=(D.wEnd&&D.wStart&&D.wEnd.d>D.wStart.d)?D.wEnd.kg-D.wStart.kg:null;
+  var sl=0,st2=0;for(i=0;i<7;i++){var hb=S.habits[addDays(a,i)];if(hb){if(hb.slp)sl++;if(hb.stp)st2++;}}D.sleep=sl;D.steps=st2;
+  D.scan=S.inbody.filter(function(r){return r.d>=a&&r.d<=b;}).pop()||null;
+  D.good=[];D.fix=[];
+  var G=S.tg;
+  if(D.planned){if(D.done>=D.planned)D.good.push("You trained "+D.done+" of "+D.planned+" planned sessions.");else D.fix.push("You did "+D.done+" of "+D.planned+" sessions so far. Aim to move a missed session to a free day, not skip it.");}
+  if(D.prs)D.good.push(D.prs+" session"+(D.prs>1?"s":"")+" with a new personal best.");
+  if(D.nd>=4){
+    if(D.k>=G.k*0.9&&D.k<=G.k*1.12)D.good.push("Calories averaged "+fmtK(D.k)+", close to your "+fmtK(G.k)+" target.");
+    else if(D.k<G.k*0.9)D.fix.push("Calories averaged "+fmtK(D.k)+", under your "+fmtK(G.k)+" target. Add a snack or an extra half bowl of rice.");
+    else D.fix.push("Calories averaged "+fmtK(D.k)+", above target. Fine if weight is rising slowly, otherwise trim a little.");
+    if(D.p>=G.p*0.9)D.good.push("Protein averaged "+Math.round(D.p)+" g, on target.");else D.fix.push("Protein averaged "+Math.round(D.p)+" g against "+G.p+" g. Add chicken breast, eggs or a whey scoop.");
+    if(D.su>(G.su||60))D.fix.push("Sugar averaged "+Math.round(D.su)+" g, over your "+(G.su||60)+" g limit. Cut sweet drinks first.");else D.good.push("Sugar stayed within your limit ("+Math.round(D.su)+" g a day).");
+    if(D.satShare>0.4)D.fix.push("About "+Math.round(D.satShare*100)+"% of your fat is saturated. Swap some fried or fatty items for fish, eggs, tofu or nuts.");
+  }else if(!D.future)D.fix.push("Only "+D.nd+" day"+(D.nd===1?"":"s")+" of food logged, so nutrition advice is limited. Try to log at least 5 days.");
+  if(D.dw!=null){
+    if(D.dw>=0.15&&D.dw<=0.5)D.good.push("Weight moved "+(D.dw>=0?"+":"")+(Math.round(D.dw*10)/10)+" kg, a healthy lean-gain pace.");
+    else if(D.dw<0.15)D.fix.push("Weight "+(D.dw<0?"fell ":"barely moved ")+"("+(D.dw>=0?"+":"")+(Math.round(D.dw*10)/10)+" kg). If this continues for 2 weeks, add about 200 kcal a day.");
+    else D.fix.push("Weight rose "+(Math.round(D.dw*10)/10)+" kg, faster than ideal. Hold calories steady to limit fat gain.");
+  }else if(!D.future)D.fix.push("Weigh yourself at least twice this week, same time of day, so the trend is clear.");
+  if(D.sleep>=5)D.good.push("Sleep goal ticked on "+D.sleep+" days.");else if(D.sleep+D.steps>0&&D.sleep<4)D.fix.push("Sleep goal ticked only "+D.sleep+" days. Sleep is when muscle is built.");
+  var nx=w+1;D.next=nx>WEEKS?"The program is complete. Retest with an InBody scan.":(nx%6===0?"Next week is a deload week: same exercises, 2 sets each at about 60% weight.":"Next week: add weight on any lift where you hit the top of the rep range on every set.");
+  return D;
+}
+function weekText(D){
+  var L=["Lean Bulk Log, week "+D.w+" ("+fmtS(D.a)+" to "+fmtS(D.b)+")",
+   "Training: "+D.done+"/"+D.planned+" sessions, "+D.sets+" sets, "+Math.round(D.vol).toLocaleString("en-US")+" kg volume, "+D.prs+" PR session"+(D.prs===1?"":"s")+", about "+D.burn+" kcal burned",
+   "Food: "+(D.nd?D.nd+" days logged, "+fmtK(D.k)+" kcal and "+Math.round(D.p)+" g protein a day, sugar "+Math.round(D.su)+" g, saturated "+Math.round(D.satShare*100)+"% of fat":"no food logged"),
+   "Weight: "+(D.wEnd?D.wEnd.kg+" kg"+(D.dw!=null?" ("+(D.dw>=0?"+":"")+(Math.round(D.dw*10)/10)+" kg this week)":""):"not logged")];
+  if(D.scan)L.push("InBody "+fmtS(D.scan.d)+": muscle "+D.scan.smm+" kg, body fat "+D.scan.pbf+"%");
+  D.good.forEach(function(x){L.push("+ "+x);});D.fix.forEach(function(x){L.push("- "+x);});L.push(D.next);
+  return L.join("\n");
+}
+function weekCard(){
+  var w=view.wk||curWeek();w=Math.max(1,Math.min(WEEKS,w));view.wk=w;
+  var D=weekData(w);
+  var h='<div class="card"><div class="row sp" style="flex-wrap:nowrap"><button class="icon-btn" data-act="wk" data-d="-1" aria-label="Previous week"'+(w<=1?' disabled':'')+'><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>'+
+   '<div style="text-align:center"><h4 style="margin:0">Weekly summary</h4><span class="muted sm">Week '+w+' · '+esc(fmtS(D.a))+' to '+esc(fmtS(D.b))+(D.w===curWeek()&&weekNo(todayISO())===w?' · this week':'')+'</span></div>'+
+   '<button class="icon-btn" data-act="wk" data-d="1" aria-label="Next week"'+(w>=WEEKS?' disabled':'')+'><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>';
+  if(D.future)return h+'<p class="muted sm" style="margin-top:10px">This week has not started yet.</p></div>';
+  h+='<div class="stats" style="margin-top:12px">'+
+   '<div class="stat"><small>Training</small><b>'+D.done+'/'+D.planned+'</b><span>'+D.sets+' sets · '+Math.round(D.vol/1000*10)/10+' t volume</span></div>'+
+   '<div class="stat"><small>Burned</small><b>'+fmtK(D.burn)+'</b><span>kcal training'+(D.prs?' · '+D.prs+' PR':'')+'</span></div>'+
+   '<div class="stat"><small>Food</small><b>'+(D.nd?fmtK(D.k):'–')+'</b><span>'+(D.nd?'kcal/day · '+D.nd+(D.nd===1?' day':' days'):'nothing logged')+'</span></div>'+
+   '<div class="stat"><small>Protein</small><b>'+(D.nd?Math.round(D.p):'–')+'</b><span>g/day, target '+S.tg.p+'</span></div>'+
+   '<div class="stat"><small>Sugar</small><b>'+(D.nd?Math.round(D.su):'–')+'</b><span>g/day, limit '+(S.tg.su||60)+'</span></div>'+
+   '<div class="stat"><small>Weight</small><b>'+(D.wEnd?trim(D.wEnd.kg):'–')+'</b><span>'+(D.dw!=null?(D.dw>=0?'+':'')+(Math.round(D.dw*10)/10)+' kg this week':'kg')+'</span></div></div>';
+  if(D.scan)h+='<p class="sm" style="margin-top:10px">InBody scan '+esc(fmtS(D.scan.d))+': muscle '+trim(D.scan.smm)+' kg, body fat '+trim(D.scan.pbf)+'%.</p>';
+  if(D.good.length)h+='<h4 style="margin-top:12px">Went well</h4><ul class="list cue">'+D.good.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul>';
+  if(D.fix.length)h+='<h4 style="margin-top:12px">Work on</h4><ul class="list bad">'+D.fix.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul>';
+  h+='<p class="sm" style="margin-top:12px"><b>'+esc(D.next)+'</b></p><div class="row" style="margin-top:10px"><button class="btn ghost small" data-act="wk-copy">Copy summary</button></div></div>';
+  return h;
+}
 function progressView(){
   var ws=S.weights.slice().sort(function(a,b){return a.d<b.d?-1:1;}),cur=ws[ws.length-1],kg0=S.inbody[0].kg;
   var rate=trendRate(),adv=advice(rate);
@@ -824,6 +896,8 @@ function progressView(){
    '<div class="stat"><small>Trend</small><b>'+(rate==null?"–":(rate>=0?"+":"")+r1(rate).toFixed(2))+'</b><span>kg per week</span></div>'+
    '<div class="stat"><small>Muscle / fat</small><b>'+trim(lastIB.smm)+' / '+trim(lastIB.pbf)+'%</b><span>latest InBody</span></div></div>'+
    '<p class="sm" style="margin-top:10px;color:var(--'+(adv.c==="muted"?"muted":adv.c)+')">'+esc(adv.t)+'</p></div>';
+
+  h+=weekCard();
 
   /* body weight chart */
   var xs=ws.map(function(p){return dayDiff(S.start,p.d);}),x0=Math.min(0,Math.min.apply(null,xs)),x1=Math.max(WEEKS*7,Math.max.apply(null,xs)+7);
@@ -1303,6 +1377,9 @@ document.addEventListener("click",function(e){
   switch(a){
    case "close":closeSheet();break;
    case "info":openSheet(exSheet(d.ex));break;
+   case "wk":view.wk=(view.wk||curWeek())+(+d.d);render(true);break;
+   case "wk-copy":{var wt=weekText(weekData(view.wk||curWeek()));var pp;try{pp=navigator.clipboard.writeText(wt);}catch(err){pp=Promise.reject(err);}
+     pp.then(function(){toast("Summary copied");},function(){toast("Could not copy on this device");});break;}
    case "day":view.date=addDays(view.date,+d.d);render();window.scrollTo(0,0);break;
    case "pick":
      if(S.sessions[view.date]){S.sessions[view.date].plan=d.plan;touch();}else view.pick[view.date]=d.plan;
